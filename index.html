@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deploy Website ke Vercel - FaisDobleng</title>
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --card-bg: #1a1a1a;
+            --primary: #fe2c55;
+            --primary-hover: #e02045;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --border-radius: 20px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .header { 
+            text-align: center; 
+            margin: 30px 0 20px; 
+        }
+        .header h1 { 
+            font-size: 36px; 
+            font-weight: 900; 
+            color: var(--primary);
+        }
+        .subtitle { color: var(--text-muted); font-size: 16px; margin-top: 8px; }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease;
+        }
+        .card:hover { transform: translateY(-3px); }
+
+        .input-group {
+            background-color: #2a2a2a;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+            transition: border-color 0.3s ease;
+        }
+        .input-group:focus-within { border-color: var(--primary); }
+
+        input[type="text"], input[type="file"] {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 15px;
+            width: 100%;
+            outline: none;
+            font-size: 16px;
+        }
+
+        input[type="file"]::-webkit-file-upload-button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .icon { color: var(--primary); margin-right: 12px; font-size: 24px; }
+
+        #deployBtn {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            border: none;
+            padding: 18px;
+            border-radius: 50px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        #deployBtn:hover { 
+            background: var(--primary-hover);
+            transform: scale(1.03);
+        }
+
+        .loading { display: none; text-align: center; margin: 30px 0; }
+        .loader {
+            border: 5px solid #333; 
+            border-top: 5px solid var(--primary); 
+            border-radius: 50%; 
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite; 
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #result {
+            display: none;
+            margin-top: 25px;
+            background: #222;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #333;
+            text-align: center;
+        }
+        #result h3 { color: var(--primary); font-size: 22px; margin-bottom: 15px; }
+        #result p { margin-bottom: 15px; color: #ddd; }
+        .link-box {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 12px;
+            word-break: break-all;
+            font-size: 16px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            max-width: 180px;
+        }
+        .action-btn:hover { background: var(--primary-hover); transform: scale(1.05); }
+        .view-btn { background: #444; }
+        .view-btn:hover { background: #555; }
+
+        /* Icon custom untuk tombol */
+        .btn-icon {
+            width: 20px;
+            height: 20px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            display: inline-block;
+        }
+        #copyBtn .btn-icon { background-image: url('https://i.imgur.com/wO2aDBm.png'); }
+        #viewBtn .btn-icon { background-image: url('https://i.imgur.com/mtfea1v.png'); }
+
+        .support {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+        .support-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .support-icon:hover { transform: scale(1.1); }
+        .support-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .footer { 
+            text-align: center; 
+            color: #555; 
+            font-size: 13px; 
+            margin-top: 60px; 
+            font-weight: bold; 
+            letter-spacing: 1.2px; 
+        }
+
+        #copyToast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #28a745;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        #copyToast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>WEBSITE DEPLOY</h1>
+            <p class="subtitle">Deploy ke Vercel dengan Mudah & Cepat</p>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <span class="icon">🌐</span>
+                <input type="text" id="projectName" placeholder="Contoh: dobleng-tyz" required>
+            </div>
+
+            <div class="input-group" style="flex-direction: column; align-items: flex-start; padding: 15px;">
+                <label style="margin-bottom: 10px; color: var(--text-muted); font-weight: 600;">Upload File HTML</label>
+                <input type="file" id="htmlFile" accept=".html,.htm" required>
+            </div>
+
+            <button id="deployBtn">🚀 Deploy Sekarang</button>
+
+            <div class="loading" id="loading">
+                <div class="loader"></div>
+                <p style="color: var(--primary); font-weight: bold;">Sedang deploy ke Vercel...</p>
+            </div>
+
+            <div id="result">
+                <h3>Deployment Berhasil! 🔥</h3>
+                <p>Link website kamu:</p>
+                <div class="link-box" id="linkText"></div>
+                <div class="btn-group">
+                    <button class="action-btn" id="copyBtn">
+                        <span class="btn-icon"></span> Salin Link
+                    </button>
+                    <button class="action-btn view-btn" id="viewBtn">
+                        <span class="btn-icon"></span> View Website
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Created by FaisDobleng
+        </div>
+    </div>
+
+    <!-- Icon CS -->
+    <div class="support">
+        <div class="support-icon" title="Customer Service" onclick="window.open('https://wa.me/6283138033541', '_blank')">
+            <img src="https://i.imgur.com/Iv3xvcQ.png" alt="Customer Service">
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="copyToast">Link disalin ke clipboard!</div>
+
+    <script>
+        const deployBtn = document.getElementById('deployBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const linkText = document.getElementById('linkText');
+        const copyBtn = document.getElementById('copyBtn');
+        const viewBtn = document.getElementById('viewBtn');
+        const copyToast = document.getElementById('copyToast');
+
+        // TOKEN VERCEL (ganti sendiri)
+        const VERCEL_TOKEN = "vcp_5AJo2lS2seARFukrrdoSR2PPvf8UZxVzAXpLXoTTI52NP9MF5F0KY0Vk";
+
+        deployBtn.addEventListener('click', async () => {
+            let name = document.getElementById('projectName').value.trim().toLowerCase().replace(/\s+/g, '-');
+            const fileInput = document.getElementById('htmlFile');
+
+            if (!name) name = 'dobleng-deploy-' + Date.now().toString().slice(-6);
+
+            if (!fileInput.files.length) {
+                alert('Pilih file HTML dulu ya!');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            if (!file.name.endsWith('.html') && !file.name.endsWith('.htm')) {
+                alert('Harus file .html atau .htm!');
+                return;
+            }
+
+            loading.style.display = 'block';
+            deployBtn.disabled = true;
+            result.style.display = 'none';
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const hashBuffer = await crypto.subtle.digest('SHA-1', arrayBuffer);
+                const shaArray = Array.from(new Uint8Array(hashBuffer));
+                const sha = shaArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+                const size = file.size;
+
+                const uploadRes = await fetch('https://api.vercel.com/v2/files', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${VERCEL_TOKEN}`,
+                        'x-vercel-digest': sha,
+                        'Content-Type': 'application/octet-stream'
+                    },
+                    body: file
+                });
+
+                if (!uploadRes.ok) throw new Error(`Upload error: ${await uploadRes.text()}`);
+
+                const deployBody = {
+                    name: name,
+                    files: [{ file: 'index.html', sha: sha, size: size }],
+                    projectSettings: { framework: null },
+                    target: 'production'
+                };
+
+                const deployRes = await fetch('https://api.vercel.com/v13/deployments', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${VERCEL_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(deployBody)
+                });
+
+                if (!deployRes.ok) throw new Error(`Deploy error: ${await deployRes.text()}`);
+
+                const data = await deployRes.json();
+                let url = data.url || (data.alias && data.alias[0]) || `\( {name}- \){data.id?.slice(0,10)}.vercel.app`;
+
+                const fullUrl = `https://${url}`;
+                linkText.textContent = fullUrl;
+                result.style.display = 'block';
+
+                // Salin Link (otomatis ke clipboard)
+                copyBtn.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(fullUrl);
+                        copyToast.textContent = 'Link disalin ke clipboard!';
+                        copyToast.classList.add('show');
+                        setTimeout(() => copyToast.classList.remove('show'), 2500);
+                    } catch (err) {
+                        // Fallback kalau clipboard gagal (misal permission)
+                        prompt('Copy manual ya:', fullUrl);
+                        copyToast.textContent = 'Clipboard gagal, copy manual dari prompt!';
+                        copyToast.classList.add('show');
+                        setTimeout(() => copyToast.classList.remove('show'), 4000);
+                    }
+                };
+
+                // View Website
+                viewBtn.onclick = () => {
+                    window.open(fullUrl, '_blank');
+                };
+            } catch (err) {
+                alert('Error deploy: ' + err.message);
+                console.error(err);
+            } finally {
+                loading.style.display = 'none';
+                deployBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
